@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Qualidade · Portal do Cliente · Craft Multi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#004d3d;--navy-m:#003d30;--teal:#2fcf57;--amber:#9edc37;
+  --rose:#ff6e5a;--sky:#4D8CFF;--white:#f0fff4;--muted:#7ab89a;
+  --card:rgba(47,207,87,0.06);--cardh:rgba(47,207,87,0.11);
+  --border:rgba(47,207,87,0.15);
+  --serif:'DM Serif Display',serif;--sans:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--sans);background:var(--navy);color:var(--white);font-size:15px;line-height:1.6}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:300;height:54px;
+  background:rgba(0,77,61,0.97);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 40px}
+.nav-brand{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:600;
+  letter-spacing:.13em;text-transform:uppercase;color:var(--teal)}
+.nav-brand span{color:var(--muted);font-weight:400;letter-spacing:.05em}
+.nav-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);animation:blink 2.4s infinite;flex-shrink:0}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.nav-tabs{display:flex;gap:2px}
+.nav-tab{font-family:var(--sans);font-size:11.5px;font-weight:500;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--muted);padding:5px 14px;border-radius:5px;
+  border:none;background:none;cursor:pointer;transition:all .15s}
+.nav-tab:hover{color:var(--white);background:var(--cardh)}
+.nav-tab.active{color:var(--teal);background:rgba(47,207,87,.12)}
+.slide-controls{display:flex;align-items:center;gap:10px;margin-left:16px}
+.ctrl-btn{width:30px;height:30px;border-radius:6px;border:1px solid var(--border);
+  background:var(--card);color:var(--muted);cursor:pointer;font-size:14px;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.ctrl-btn:hover:not(:disabled){background:var(--cardh);color:var(--white);border-color:rgba(47,207,87,.3)}
+.ctrl-btn:disabled{opacity:.3;cursor:default}
+.slide-counter{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:52px;text-align:center;letter-spacing:.05em}
+
+.section-panel{display:none;position:fixed;top:54px;left:0;right:0;bottom:48px;overflow:hidden}
+.section-panel.active{display:block}
+.slide{visibility:hidden;opacity:0;position:absolute;inset:0;overflow-y:auto;padding:0 0 40px;flex-direction:column;pointer-events:none;z-index:0}
+.slide.active{visibility:visible;opacity:1;display:flex;pointer-events:auto;z-index:1;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+
+.progress-bar{position:fixed;bottom:48px;left:0;right:0;height:2px;background:rgba(255,255,255,.06);z-index:200}
+.progress-fill-bar{height:100%;background:var(--teal);transition:width .3s ease}
+
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;height:48px;
+  background:rgba(0,77,61,0.97);backdrop-filter:blur(16px);
+  border-top:1px solid var(--border);z-index:200;
+  display:flex;align-items:center;justify-content:space-between;padding:0 40px}
+.slide-title-bar{font-size:11.5px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.bottom-nav{display:flex;align-items:center;gap:8px}
+.btn-nav{font-family:var(--sans);font-size:12px;font-weight:500;padding:6px 16px;
+  border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--muted);cursor:pointer;transition:all .15s}
+.btn-nav:hover:not(:disabled){background:var(--cardh);color:var(--white);border-color:rgba(47,207,87,.3)}
+.btn-nav:disabled{opacity:.3;cursor:default}
+.btn-nav.primary{background:rgba(47,207,87,.12);color:var(--teal);border-color:rgba(47,207,87,.3)}
+.btn-nav.primary:hover{background:rgba(47,207,87,.22)}
+.slide-dots{display:flex;gap:5px;align-items:center}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--border);cursor:pointer;transition:all .2s}
+.dot.active{background:var(--teal);width:16px;border-radius:3px}
+
+.slide-inner{max-width:960px;margin:0 auto;padding:44px 60px 32px;width:100%;flex:1}
+
+.s-hero{min-height:100%;display:flex;flex-direction:column;
+  background:linear-gradient(150deg,var(--navy) 0%,var(--navy-m) 60%,rgba(47,207,87,.05) 100%);
+  position:relative;overflow:hidden}
+.s-hero::after{content:'';position:absolute;top:-160px;right:-160px;width:500px;height:500px;
+  border-radius:50%;background:radial-gradient(circle,rgba(47,207,87,.08) 0%,transparent 70%);pointer-events:none}
+.s-hero .slide-inner{display:flex;flex-direction:column;justify-content:center;flex:1}
+.s-plain{min-height:100%;display:flex;flex-direction:column;background:var(--navy)}
+.s-plain .slide-inner{display:flex;flex-direction:column;justify-content:flex-start;flex:1}
+
+.eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;
+  letter-spacing:.15em;text-transform:uppercase;color:var(--teal);
+  background:rgba(47,207,87,.1);padding:4px 13px;border-radius:20px;
+  border:1px solid rgba(47,207,87,.22);margin-bottom:20px}
+.h1{font-family:var(--serif);font-size:clamp(30px,4vw,50px);font-weight:400;line-height:1.12;margin-bottom:16px}
+.h1 em{color:var(--teal);font-style:italic}
+.h2{font-family:var(--serif);font-size:clamp(20px,2.6vw,32px);font-weight:400;line-height:1.2;margin-bottom:18px}
+.h2 em{color:var(--teal);font-style:italic}
+.lead{font-size:15px;color:var(--muted);max-width:600px;line-height:1.8;margin-bottom:28px}
+.label{font-size:10.5px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--teal);margin-bottom:10px}
+
+.opp{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:12px;border-left:3px solid var(--border)}
+.opp.pri{border-left-color:var(--teal)}
+.opp.med{border-left-color:var(--amber)}
+.opp.str{border-left-color:var(--sky)}
+.opp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.opp-title{font-size:14px;font-weight:600;line-height:1.4;color:var(--white)}
+.opp-tag{font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-top:2px;letter-spacing:.05em}
+.t-now{background:rgba(47,207,87,.12);color:var(--teal);border:1px solid rgba(47,207,87,.28)}
+.t-soon{background:rgba(245,166,35,.12);color:var(--amber);border:1px solid rgba(245,166,35,.28)}
+.t-later{background:rgba(79,195,247,.10);color:var(--sky);border:1px solid rgba(79,195,247,.25)}
+.opp-context{font-size:12.5px;color:var(--muted);line-height:1.7;margin-bottom:8px}
+.opp-action{font-size:12.5px;color:rgba(240,255,244,.85);line-height:1.7}
+.opp-action strong{color:var(--teal);font-weight:500}
+
+.callout{border-radius:11px;padding:16px 20px;margin-bottom:14px}
+.callout.teal{background:rgba(47,207,87,.06);border:1px solid rgba(47,207,87,.2)}
+.callout.amber{background:rgba(245,166,35,.06);border:1px solid rgba(245,166,35,.2)}
+.callout.sky{background:rgba(79,195,247,.05);border:1px solid rgba(79,195,247,.18)}
+.callout-label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.callout.teal .callout-label{color:var(--teal)}
+.callout.amber .callout-label{color:var(--amber)}
+.callout.sky .callout-label{color:var(--sky)}
+.callout p{font-size:13.5px;color:rgba(240,246,255,.85);line-height:1.75}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:18px 22px}
+.c-tag{font-family:var(--mono);font-size:10px;color:var(--teal);margin-bottom:8px}
+.c-title{font-size:13.5px;font-weight:600;margin-bottom:6px;line-height:1.4}
+.c-body{font-size:13px;color:var(--muted);line-height:1.7}
+
+.num-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.num-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px}
+.num-v{font-family:var(--serif);font-size:28px;line-height:1}
+.num-l{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="nav-dot"></div>
+    Craft Multi · Portal do Cliente <span>· Diagnóstico de Qualidade · Base2 · Marilene Lourenço</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchSection(0,this)">Contexto</button>
+    <button class="nav-tab" onclick="switchSection(1,this)">O que encontramos</button>
+    <button class="nav-tab" onclick="switchSection(2,this)">O que vem pela frente</button>
+  </div>
+  <div class="slide-controls">
+    <button class="ctrl-btn" id="prevBtn" onclick="changeSlide(-1)">&#8592;</button>
+    <span class="slide-counter" id="slideCounter">1 / 1</span>
+    <button class="ctrl-btn" id="nextBtn" onclick="changeSlide(1)">&#8594;</button>
+  </div>
+</nav>
+
+<div class="progress-bar"><div class="progress-fill-bar" id="progressBar"></div></div>
+
+<!-- SECTION 0 · CONTEXTO -->
+<div class="section-panel active" id="sec-0">
+
+  <div class="slide active s-hero" data-title="Diagnóstico de Qualidade · Portal do Cliente">
+    <div class="slide-inner">
+      <div class="eyebrow"><span>●</span> Base2 Tecnologia · Squad Portal do Cliente</div>
+      <h1 class="h1">O que encontramos<br>no <em>Portal do Cliente</em></h1>
+      <p class="lead">Uma semana de imersão com o time, realizada entre 8 e 12 de junho de 2026. Participamos de dailies, Triplas Hélices e refinamentos. O objetivo foi entender como o trabalho acontece de verdade, o que está funcionando e o que pode melhorar.</p>
+      <div class="num-row">
+        <div class="num-card"><div class="num-v" style="color:var(--teal)">10</div><div class="num-l">oportunidades de melhoria identificadas</div></div>
+        <div class="num-card"><div class="num-v" style="color:var(--amber)">2</div><div class="num-l">Triplas Hélices acompanhadas ao vivo</div></div>
+        <div class="num-card"><div class="num-v" style="color:var(--white)">3</div><div class="num-l">frentes de apoio propostas</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="Contexto · O que o time já faz bem">
+    <div class="slide-inner">
+      <div class="label">O que já funciona</div>
+      <h2 class="h2">Bases reais para <em>evoluir</em></h2>
+      <p style="color:var(--muted);font-size:13.5px;line-height:1.75;margin-bottom:20px;max-width:640px">A imersão mostrou um time com capacidade técnica real, disposição para evoluir e práticas que já estão no caminho certo. Esses pontos precisam ser preservados e expandidos.</p>
+      <div class="grid2">
+        <div class="card">
+          <div class="c-tag">Cultura</div>
+          <div class="c-title">Qualidade é responsabilidade coletiva, não só do QA</div>
+          <div class="c-body">Nas conversas com o time de desenvolvimento e com o PO, a percepção foi consistente: qualidade é um trabalho conjunto, desde a ideação até o teste. Essa visão não foi induzida pela consultoria, ela já existia. É um ativo raro que precisa ser preservado.</div>
+        </div>
+        <div class="card">
+          <div class="c-tag">Processo</div>
+          <div class="c-title">QA levanta perguntas técnicas que antecipam problemas</div>
+          <div class="c-body">Nas THs observadas, o time de QA levantou questões sobre limite de caracteres, comportamento de máscara por país e rastreabilidade de campos. São perguntas que evitam retrabalho antes do desenvolvimento começar, e é isso que o shift-left significa na prática.</div>
+        </div>
+        <div class="card">
+          <div class="c-tag">Técnico</div>
+          <div class="c-title">Time de desenvolvimento identifica causas raiz com autonomia</div>
+          <div class="c-body">O time identifica e resolve problemas técnicos complexos sem precisar de suporte externo. A migração de DGB para .NET foi conduzida com raciocínio arquitetural sólido. A capacidade técnica do time é real e reconhecida.</div>
+        </div>
+        <div class="card">
+          <div class="c-tag">Métricas</div>
+          <div class="c-title">Estrutura de indicadores tecnicamente correta</div>
+          <div class="c-body">A planilha de métricas foi criada com critérios bem definidos e comentários ativos sobre as limitações de cada coleta. A intenção de medir está presente e o rigor conceitual existe. O desafio agora é a execução da coleta.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SECTION 1 · O QUE ENCONTRAMOS -->
+<div class="section-panel" id="sec-1">
+
+  <div class="slide active s-hero" data-title="O que encontramos · Oportunidades de melhoria">
+    <div class="slide-inner">
+      <div class="eyebrow"><span>●</span> Oportunidades de melhoria</div>
+      <h1 class="h1">O que pode ser<br><em>aprimorado</em></h1>
+      <p class="lead">Os pontos a seguir foram identificados durante a imersão. Nenhum é um problema novo ou isolado. Todos têm solução clara e podem ser endereçados com as pessoas que já estão no time.</p>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="O1 e O2 · Visibilidade e clareza de entrada">
+    <div class="slide-inner">
+      <div class="label">Oportunidades 1 e 2</div>
+      <h2 class="h2">Visibilidade e <em>clareza de entrada</em></h2>
+
+      <div class="opp pri">
+        <div class="opp-head">
+          <div class="opp-title">O1 · Cards chegam ao time de QA com pontos ainda em aberto</div>
+          <span class="opp-tag t-now">Alta prioridade</span>
+        </div>
+        <div class="opp-context">Nas duas THs acompanhadas, definições como limites de campos e dependências de integração ficaram pendentes ao encerrar a reunião, e os cards seguiram normalmente. Sem entendimento completo, os cenários criados podem estar incompletos. O retrabalho começa antes do teste.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> ao final de cada TH, o time de QA sinaliza os pontos em aberto. Cards com definições pendentes aguardam resolução antes de avançar no fluxo.</div>
+      </div>
+
+      <div class="opp med">
+        <div class="opp-head">
+          <div class="opp-title">O2 · O trabalho do time de QA tem baixa visibilidade no dia a dia</div>
+          <span class="opp-tag t-now">Alta prioridade</span>
+        </div>
+        <div class="opp-context">Nas dailies acompanhadas, o time reportou de forma resumida, sem detalhar o que estava em execução ou por que determinados cards estavam parados. Quem olha de fora não consegue distinguir bloqueio externo de inatividade, e o tempo parado acaba sendo lido de forma incorreta nos indicadores.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> a daily passa a incluir o que está em execução, o que está bloqueado e por quem está sendo aguardado. É uma mudança simples que muda muito a percepção do trabalho do time.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="O3 e O4 · Automação e cobertura">
+    <div class="slide-inner">
+      <div class="label">Oportunidades 3 e 4</div>
+      <h2 class="h2">Automação e <em>cobertura de testes</em></h2>
+
+      <div class="opp pri">
+        <div class="opp-head">
+          <div class="opp-title">O3 · A automação ainda não está integrada ao pipeline e a cobertura precisa crescer</div>
+          <span class="opp-tag t-now">Alta prioridade</span>
+        </div>
+        <div class="opp-context">O framework de automação existe e tem uma estrutura técnica relevante. O que falta é integrá-lo ao pipeline e expandir a cobertura de forma progressiva. Com mais de 2.000 cenários estimados só no draft, a cobertura atual ainda está no início. O time de QA recebeu treinamento, mas ainda precisa de mais espaço para praticar e ganhar autonomia real.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> criar janelas protegidas para evolução da automação e um plano de delegação que permita aos demais QAs contribuir com autonomia progressiva, com espaço para praticar e resolver problemas por conta própria.</div>
+      </div>
+
+      <div class="opp med">
+        <div class="opp-head">
+          <div class="opp-title">O4 · A globalização do draft amplia o volume de cenários sem um plano de cobertura</div>
+          <span class="opp-tag t-soon">Médio prazo</span>
+        </div>
+        <div class="opp-context">O draft passa a suportar operações globais, Brasil, EUA e México. Isso multiplica os cenários de teste por idioma, país e regras de integração. Essa expansão aconteceu sem que o impacto para o time de QA fosse planejado.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> qualquer expansão de escopo que afete o volume de testes precisa incluir o time de QA no planejamento. Os novos cenários precisam ser mapeados antes que esse escopo entre em produção.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="O5 e O6 · Documentação e rastreabilidade">
+    <div class="slide-inner">
+      <div class="label">Oportunidades 5 e 6</div>
+      <h2 class="h2">Documentação e <em>rastreabilidade</em></h2>
+
+      <div class="opp str">
+        <div class="opp-head">
+          <div class="opp-title">O5 · O draft não tem documentação de regras consultável</div>
+          <span class="opp-tag t-soon">Médio prazo</span>
+        </div>
+        <div class="opp-context">A cada nova história que envolve o draft, as regras de negócio são reconstruídas com base no contexto disponível na TH e na memória do time. Não existe um repositório que mostre como o módulo se comporta hoje, quais regras se aplicam em cada etapa e o que pode ser afetado por uma alteração. Isso foi observado ao vivo: durante uma TH, uma regra do histórico de endereços foi reformulada no meio da reunião porque o entendimento estava incompleto.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> construir uma referência de regras do draft, começando pelos fluxos de maior risco. O objetivo é registrar o que já existe na cabeça das pessoas, não criar documentação nova do zero.</div>
+      </div>
+
+      <div class="opp str">
+        <div class="opp-head">
+          <div class="opp-title">O6 · Decisões técnicas identificadas nas THs nem sempre viram registro formal</div>
+          <span class="opp-tag t-now">Alta prioridade</span>
+        </div>
+        <div class="opp-context">Nas THs observadas, riscos e débitos técnicos foram identificados em voz alta, mas nenhum virou card antes do encerramento. Esses itens ficam dependentes da memória de quem estava presente.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> qualquer risco ou débito técnico identificado na TH vira card antes de encerrar. Dois minutos ao final de cada reunião resolvem isso.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="O7 a O10 · Integração, ambiente, processo e conhecimento">
+    <div class="slide-inner">
+      <div class="label">Oportunidades 7 a 10</div>
+      <h2 class="h2">Integração, ambiente e <em>distribuição de conhecimento</em></h2>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="opp str" style="padding:16px 20px;margin-bottom:0">
+          <div class="opp-head" style="margin-bottom:6px">
+            <div class="opp-title" style="font-size:13px">O7 · A solução de isolamento de ambiente ainda não chegou ao Portal</div>
+            <span class="opp-tag t-soon">Médio prazo</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.65">Uma solução via containers já está em uso em outros produtos da Craft Multi. O Portal ainda não foi migrado. Com isso, comportamentos de roteamento entre DGB e .NET só aparecem após o deploy em produção.</p>
+        </div>
+        <div class="opp str" style="padding:16px 20px;margin-bottom:0">
+          <div class="opp-head" style="margin-bottom:6px">
+            <div class="opp-title" style="font-size:13px">O8 · O time de QA tem acesso limitado a logs das integrações externas</div>
+            <span class="opp-tag t-soon">Médio prazo</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.65">Quando um comportamento inesperado envolve Cargwise, Cross ou Connect, o time de QA precisa acionar o desenvolvimento para investigar. Acesso de leitura aos logs reduziria o tempo de diagnóstico.</p>
+        </div>
+        <div class="opp str" style="padding:16px 20px;margin-bottom:0">
+          <div class="opp-head" style="margin-bottom:6px">
+            <div class="opp-title" style="font-size:13px">O9 · O fluxo de entrada de demandas ainda não considera plenamente a capacidade do time</div>
+            <span class="opp-tag t-now">Alta prioridade</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.65">Parte das demandas chega com prazos definidos externamente, sem refinamento prévio. O resultado é retrabalho e ajustes no meio do caminho. Prazo e capacidade precisam ser negociados juntos.</p>
+        </div>
+        <div class="opp str" style="padding:16px 20px;margin-bottom:0">
+          <div class="opp-head" style="margin-bottom:6px">
+            <div class="opp-title" style="font-size:13px">10 · Conhecimento crítico concentrado em poucas pessoas</div>
+            <span class="opp-tag t-soon">Médio prazo</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.65">Automação e módulo draft dependem de um ou dois integrantes. Qualquer crescimento do produto aumenta essa pressão. O conhecimento precisa se tornar ativo do time, não responsabilidade individual.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="O11 · Estratégia de qualidade não é conhecida pelo time de desenvolvimento">
+    <div class="slide-inner">
+      <div class="label">Oportunidade 11</div>
+      <h2 class="h2">Estratégia de qualidade <em>não compartilhada</em></h2>
+
+      <div class="opp pri">
+        <div class="opp-head">
+          <div class="opp-title">O11 · O time de desenvolvimento não tem conhecimento da estratégia de qualidade nem do playbook</div>
+          <span class="opp-tag t-now">Alta prioridade</span>
+        </div>
+        <div class="opp-context">O Playbook de Qualidade existe e define papéis, processos, critérios de entrada e saída e indicadores. O problema é que ele é de conhecimento restrito ao time de QA. Os desenvolvedores declararam não ter acesso nem conhecimento das estratégias de qualidade em vigor. Qualidade é uma responsabilidade compartilhada. Quando o time de desenvolvimento não sabe quais são os critérios e as expectativas, essa responsabilidade não pode ser exercida de fato. O resultado aparece no dia a dia: testes unitários que não são escritos porque não há clareza de que são esperados, critérios de aceite incompletos porque não há entendimento comum do que precisa estar presente, e bugs evitáveis quando o dev não sabe o que o time de QA vai verificar.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> o playbook e a estratégia de qualidade precisam ser apresentados ao time de desenvolvimento e às áreas de produto. Não como treinamento formal, mas como alinhamento de expectativas: o que o time de QA verifica, o que é esperado do dev antes de mover um card, e como qualidade funciona como responsabilidade coletiva nessa squad.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="O12 · Coleta de métricas e alinhamento sobre o DoR">
+    <div class="slide-inner">
+      <div class="label">Oportunidade 12</div>
+      <h2 class="h2">O que os dados mostram, <em>e o que ainda falta coletar</em></h2>
+
+      <div class="opp pri">
+        <div class="opp-head">
+          <div class="opp-title">O12a · As métricas existem, mas a coleta está incompleta</div>
+          <span class="opp-tag t-now">Alta prioridade</span>
+        </div>
+        <div class="opp-context">A planilha de métricas foi construída com cuidado. O que os dados mostram é direto: o Escaped Defect Rate (percentual de bugs que chegam ao usuário sem ser detectados em nenhuma etapa do fluxo) chegou a 63% em março e 57% em maio. O MTTR (tempo médio entre a detecção e a resolução de um bug em produção) chegou a 33 dias em maio. A Taxa de Reabertura (percentual de correções que precisaram ser refeitas porque o problema foi resolvido de forma incompleta) chegou a 57% em maio. Ao mesmo tempo, 3 das 10 métricas não têm dados e a coleta manual não está sendo feita de forma consistente. Sem dados completos, não é possível tomar decisões com confiança.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> ativar o Sonar neste produto (já solicitado pelo QA Lead), automatizar o Change Failure Rate (percentual de deploys que causam incidente ou rollback) via pipeline e definir um responsável pelo preenchimento semanal das métricas manuais. O que não é medido não é gerenciado.</div>
+      </div>
+
+      <div class="opp med">
+        <div class="opp-head">
+          <div class="opp-title">O12b · O processo de DoR precisa ser alinhado entre quem documenta e quem pratica</div>
+          <span class="opp-tag t-soon">Médio prazo</span>
+        </div>
+        <div class="opp-context">A agilista registrou que o fluxo tem etapas de validação do DoR em três momentos no upstream. Durante a imersão, foi observado que cards saíam das THs com pontos em aberto. Não é uma crítica a ninguém: pode ser que o processo exista mas não tenha sido internalizado da mesma forma por todos. O que importa é alinhar o entendimento antes de qualquer mudança.</div>
+        <div class="opp-action"><strong>O que precisa mudar:</strong> alinhar com a agilista e o time o que significa "validar o DoR" em cada momento do fluxo, e garantir que todos tenham o mesmo entendimento do que precisa estar presente para um card avançar.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SECTION 2 · O QUE VEM PELA FRENTE -->
+<div class="section-panel" id="sec-2">
+
+  <div class="slide active s-hero" data-title="O que vem pela frente · Roadmap">
+    <div class="slide-inner">
+      <div class="eyebrow"><span>●</span> Roadmap</div>
+      <h1 class="h1">O que vem<br><em>pela frente</em></h1>
+      <p class="lead">As ações estão organizadas em três horizontes. As imediatas não dependem de orçamento nem de novas contratações. Dependem de alinhamento de prática entre as equipes.</p>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="Agora · Ações que começam esta semana">
+    <div class="slide-inner">
+      <div class="label" style="color:var(--teal)">Agora</div>
+      <h2 class="h2">O que começa <em>esta semana</em></h2>
+
+      <div class="opp pri">
+        <div class="opp-head"><div class="opp-title">Time de QA comunica bloqueios e contexto na daily</div><span class="opp-tag t-now">Agora</span></div>
+        <div class="opp-action">Na daily: o que está em execução, o que está bloqueado e por quem está sendo aguardado. Por que agora: com Escaped Defect Rate acima de 50% em dois dos quatro meses medidos, bugs estão atravessando o fluxo completo de desenvolvimento sem ser detectados. A gestão precisa de visibilidade em tempo real para agir.</div>
+      </div>
+      <div class="opp pri">
+        <div class="opp-head"><div class="opp-title">Cards com pontos abertos não avançam no fluxo</div><span class="opp-tag t-now">Agora</span></div>
+        <div class="opp-action">O time de QA reserva os últimos cinco minutos de cada TH para identificar pontos em aberto. Card sem definição volta para refinamento. Por que agora: a Taxa de Reabertura de 57% em maio indica que correções estão sendo feitas sem entendimento completo. Histórias com definição incompleta entram, são corrigidas parcialmente e voltam.</div>
+      </div>
+      <div class="opp pri">
+        <div class="opp-head"><div class="opp-title">Habilitar o Sonar e criar ritual semanal de revisão de métricas</div><span class="opp-tag t-now">Agora</span></div>
+        <div class="opp-action">O Sonar já está no pipeline mas desabilitado neste produto. A agilista assume a responsabilidade de consolidar as métricas semanalmente. Variação brusca em dois ou mais indicadores simultâneos aciona análise de causa imediata, em maio, quatro métricas pioraram ao mesmo tempo sem que uma causa fosse registrada.</div>
+      </div>
+      <div class="opp pri">
+        <div class="opp-head"><div class="opp-title">Bloqueio externo separado do tempo de QA nas métricas</div><span class="opp-tag t-now">Agora</span></div>
+        <div class="opp-action">Criar subtipo "dependência externa" no Jira. Por que agora: o Lead Time de 44 dias em maio com Cycle Time de 32 dias mostra que a maior parte do tempo é espera e bloqueio, não codificação. Separar os dois torna essa diferença visível nos indicadores.</div>
+      </div>
+      <div class="opp pri">
+        <div class="opp-head"><div class="opp-title">Riscos técnicos identificados na TH viram cards antes de encerrar</div><span class="opp-tag t-now">Agora</span></div>
+        <div class="opp-action">Dois minutos ao final de cada TH: "ficou algum risco ou débito fora do card?" Quem identificou cria o card na hora.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="1 a 3 meses · Estrutura e cobertura">
+    <div class="slide-inner">
+      <div class="label" style="color:var(--amber)">1 a 3 meses</div>
+      <h2 class="h2">Estrutura e <em>cobertura</em></h2>
+
+      <div class="opp med">
+        <div class="opp-head"><div class="opp-title">Janelas protegidas para evolução da automação</div><span class="opp-tag t-soon">1–3 meses</span></div>
+        <div class="opp-action">Ao menos duas manhãs por semana sem reuniões para avançar no framework. Em paralelo, os demais QAs praticam com acompanhamento e espaço para errar. Por que agora: o Escaped Defect Rate acima de 50% em dois meses é consequência direta da ausência de automação. Cada etapa do draft coberta cria uma linha de base para medir a evolução do indicador.</div>
+      </div>
+      <div class="opp med">
+        <div class="opp-head"><div class="opp-title">Roadmap de cobertura de automação com meta numérica</div><span class="opp-tag t-soon">1–3 meses</span></div>
+        <div class="opp-action">Visão compartilhada entre o time de QA e a gestão sobre o que é possível e em qual ritmo. Meta proposta: Escaped Defect Rate abaixo de 20% no draft ao final de 6 meses de automação evoluindo.</div>
+      </div>
+      <div class="opp med">
+        <div class="opp-head"><div class="opp-title">Sessões semanais para documentar as regras do draft</div><span class="opp-tag t-soon">1–3 meses</span></div>
+        <div class="opp-action">PO e QA Lead registram o que existe na cabeça das pessoas, uma hora por semana, começando pelos fluxos de maior risco. Por que agora: a Taxa de Reabertura de 57% em maio indica que correções são feitas sem visão completa do sistema. Um repositório de regras reduziria diretamente esse indicador.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="3 a 9 meses · Maturidade técnica">
+    <div class="slide-inner">
+      <div class="label" style="color:var(--sky)">3 a 9 meses</div>
+      <h2 class="h2">Maturidade <em>técnica</em></h2>
+
+      <div class="opp str">
+        <div class="opp-head"><div class="opp-title">Automação integrada ao pipeline CI/CD</div><span class="opp-tag t-later">3–9 meses</span></div>
+        <div class="opp-action">Testes rodando a cada PR aprovado, antes do deploy. Meta: Escaped Defect Rate abaixo de 20% sustentado por três meses consecutivos como critério de maturidade desta etapa.</div>
+      </div>
+      <div class="opp str">
+        <div class="opp-head"><div class="opp-title">Acesso a logs de integração e ambiente de homologação</div><span class="opp-tag t-later">3–9 meses</span></div>
+        <div class="opp-action">Acesso de leitura aos logs de integração e migração do Portal para a solução de containers já em uso em outros produtos. Por que importa: o MTTR de 33 dias em maio é inflado diretamente pela falta de visibilidade nos logs. Com essas duas melhorias, a causa raiz de bugs passa a ser identificada em horas, não semanas.</div>
+      </div>
+      <div class="opp str">
+        <div class="opp-head"><div class="opp-title">Testes unitários como parte da estimativa de desenvolvimento</div><span class="opp-tag t-later">3–9 meses</span></div>
+        <div class="opp-action">Incluir testes unitários na estimativa de histórias novas, começando pelas regras mais críticas. Com testes unitários cobrindo as regras de negócio, o time de QA foca no que importa e o Escaped Defect Rate cai de forma sustentável.</div>
+      </div>
+      <div class="opp str">
+        <div class="opp-head"><div class="opp-title">Alinhamento sobre o fluxo de entrada de demandas</div><span class="opp-tag t-later">3–9 meses</span></div>
+        <div class="opp-action">Entendimento compartilhado com as áreas solicitantes sobre prazo e capacidade negociados juntos. Por que importa: Lead Time de 44 dias em maio com apenas uma fração em trabalho ativo mostra que o problema não é velocidade do time, são as esperas que ampliam o tempo total.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide s-plain" data-title="Como a Base2 apoia o time">
+    <div class="slide-inner">
+      <div class="label">Como a Base2 apoia</div>
+      <h2 class="h2">O papel da Base2 <em>nessa jornada</em></h2>
+      <p style="color:var(--muted);font-size:13.5px;line-height:1.75;margin-bottom:20px;max-width:640px">A Base2 não vem para substituir o que o time já construiu. Vem para criar as condições que o time ainda não tem para avançar sozinho.</p>
+
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+        <div class="card" style="border-color:rgba(47,207,87,.25)">
+          <div class="c-tag">Frente 1</div>
+          <div class="c-title">Desenvolvimento do QA Lead</div>
+          <div class="c-body">Mentoria para a transição do operacional para o estratégico: construir e defender um roadmap de automação, negociar condições com a gestão e desenvolver os QAs mais juniores com estrutura.</div>
+        </div>
+        <div class="card" style="border-color:rgba(79,195,247,.22)">
+          <div class="c-tag">Frente 2</div>
+          <div class="c-title">Alocação de QA Sênior no Portal</div>
+          <div class="c-body">Um QA Sênior que assume a evolução técnica do framework, a integração ao pipeline e o acompanhamento dos QAs juniores. Garante que a automação não dependa de uma única pessoa para avançar.</div>
+        </div>
+        <div class="card" style="border-color:rgba(158,220,55,.2)">
+          <div class="c-tag">Frente 3</div>
+          <div class="c-title">Consultoria de processo</div>
+          <div class="c-body">DoR como gate real, documentação do draft, visibilidade de métricas e apoio ao alinhamento com as áreas solicitantes. Mudanças de processo que precisam de facilitação externa para acontecer.</div>
+        </div>
+      </div>
+
+      <div class="callout teal" style="margin-bottom:0">
+        <div class="callout-label">O objetivo final</div>
+        <p>Que a Craft Multi chegue a um ponto onde a qualidade é responsabilidade de todo o time, a automação roda sem depender de uma única pessoa e o time de QA consegue atuar de forma estratégica, não apenas reativa. A Base2 apoia esse caminho, mas quem o percorre é o time.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-bar">
+  <div class="slide-title-bar" id="slideTitleBar"></div>
+  <div class="slide-dots" id="slideDots"></div>
+  <div class="bottom-nav">
+    <button class="btn-nav" onclick="changeSlide(-1)" id="prevBtnBottom">Anterior</button>
+    <button class="btn-nav primary" onclick="changeSlide(1)" id="nextBtnBottom">Próximo</button>
+  </div>
+</div>
+
+<script>
+const sections=[document.getElementById('sec-0'),document.getElementById('sec-1'),document.getElementById('sec-2')];
+let currentSection=0,currentSlide=0;
+function getSlides(){return sections[currentSection].querySelectorAll('.slide')}
+function updateUI(){
+  const slides=getSlides(),total=slides.length;
+  document.getElementById('slideCounter').textContent=(currentSlide+1)+' / '+total;
+  document.getElementById('slideTitleBar').textContent=slides[currentSlide].dataset.title||'';
+  document.getElementById('progressBar').style.width=((currentSlide+1)/total*100)+'%';
+  const isFirst=currentSlide===0&&currentSection===0;
+  const isLast=currentSlide===total-1&&currentSection===sections.length-1;
+  ['prevBtn','prevBtnBottom'].forEach(id=>document.getElementById(id).disabled=isFirst);
+  ['nextBtn','nextBtnBottom'].forEach(id=>{const el=document.getElementById(id);el.disabled=false;el.style.visibility=isLast?'hidden':'visible';});
+  const dc=document.getElementById('slideDots');dc.innerHTML='';
+  slides.forEach((_,i)=>{const d=document.createElement('div');d.className='dot'+(i===currentSlide?' active':'');d.onclick=()=>goToSlide(i);dc.appendChild(d)});
+}
+function goToSlide(idx){const slides=getSlides();slides[currentSlide].classList.remove('active');currentSlide=idx;slides[currentSlide].classList.add('active');updateUI()}
+function changeSlide(dir){
+  const slides=getSlides();
+  if(dir===1&&currentSlide<slides.length-1){goToSlide(currentSlide+1)}
+  else if(dir===-1&&currentSlide>0){goToSlide(currentSlide-1)}
+  else if(dir===1&&currentSection<sections.length-1){switchSection(currentSection+1,document.querySelectorAll('.nav-tab')[currentSection+1])}
+  else if(dir===-1&&currentSection>0){const tabs=document.querySelectorAll('.nav-tab');switchSection(currentSection-1,tabs[currentSection-1]);const ps=getSlides();goToSlide(ps.length-1)}
+}
+function switchSection(idx,btn){
+  sections[currentSection].classList.remove('active');
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  currentSection=idx;currentSlide=0;sections[currentSection].classList.add('active');
+  btn.classList.add('active');
+  const slides=getSlides();slides.forEach((s,i)=>{s.classList.remove('active');if(i===0)s.classList.add('active');});
+  updateUI();
+}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowDown')changeSlide(1);if(e.key==='ArrowLeft'||e.key==='ArrowUp')changeSlide(-1)});
+updateUI();
+</script>
+</body>
+</html>
